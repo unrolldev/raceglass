@@ -199,3 +199,38 @@ test("critical pair differs by a single legal adjacent swap", () => {
     }
   }
 });
+
+test("exported SQLite sweeps independently reproduce model totals", () => {
+  for (const m of [
+    preset(0),
+    preset(1),
+    validate({ stock: 5, wants: [8, 1, 3] }),
+  ]) {
+    const input = python(m, alternating(m));
+    for (const mode of ["original", "guarded"]) {
+      const { all, failed } = explore(m, mode === "guarded").totals;
+      const result = spawnSync("python3", ["-", "--sweep", mode], {
+        input,
+        encoding: "utf8",
+      });
+      assert.equal(result.status, Number(failed > 0), result.stderr);
+      assert.ok(
+        result.stdout.includes(`${all} schedules, ${failed} failed`),
+        result.stdout,
+      );
+    }
+  }
+});
+
+test("a broken guard that rejects all requests fails the progress check", () => {
+  const input = python(preset(0), "ABABAB").replace(
+    "if guarded:",
+    "if guarded: return False\n    if guarded:",
+  );
+  const result = spawnSync("python3", ["-", "--sweep", "guarded"], {
+    input,
+    encoding: "utf8",
+  });
+  assert.equal(result.status, 1);
+  assert.match(result.stdout, /unnecessary rejection/);
+});

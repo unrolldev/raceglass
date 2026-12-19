@@ -83,3 +83,14 @@ test("phone shows every step and controls without horizontal scrolling", async (
   await page.getByText("Apply atomic fix").click();
   await expect(page.getByText("One seat, one booking")).toBeVisible();
 });
+test("an interrupted SQLite download can be retried", async ({ page }) => {
+  await page.route("**/*.wasm", (route) => route.abort());
+  await page.reload();
+  await page.getByText("View SQL").click();
+  await expect(
+    page.getByText("SQLite verification failed.", { exact: false }),
+  ).toBeVisible();
+  await page.unroute("**/*.wasm");
+  await page.getByText("Retry", { exact: true }).click();
+  await expect(page.getByText("SQLite matched all 6 steps")).toBeVisible();
+});

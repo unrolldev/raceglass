@@ -20,6 +20,12 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run check
+      - name: Compare every ordering against independent Python SQLite runs
+        run: npm run --silent report > /tmp/verification.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sqlite-verification
+          path: /tmp/verification.json
       - run: npx playwright install --with-deps chromium --only-shell
       - run: npm run e2e
       - uses: actions/upload-pages-artifact@v3

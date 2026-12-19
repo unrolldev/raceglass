@@ -1,6 +1,13 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Check, Copy, Database, Download, Plus, X, Trash2 } from "lucide-react";
-import { letters, validate, replay, violates, type Model } from "./model.ts";
+import {
+  isolate,
+  letters,
+  validate,
+  replay,
+  violates,
+  type Model,
+} from "./model.ts";
 import { python } from "./export.ts";
 import { guarded, stale, runSQL } from "./database.ts";
 import wasm from "sql.js/dist/sql-wasm.wasm?url";
@@ -129,6 +136,33 @@ export function Configure({
   );
 }
 
+// Start the two independent downloads together, after first paint.
+// Keep transient fetch failures retryable without reloading the replay.
+async function initializeSQLite() {
+  const [lib, bytes] = await Promise.all([
+    import("sql.js"),
+    fetch(wasm).then((response) => {
+      if (!response.ok) throw Error("SQLite download failed");
+      return response.arrayBuffer();
+    }),
+  ]);
+  return lib.default({ wasmBinary: bytes });
+}
+let engine: ReturnType<typeof initializeSQLite> | undefined;
+function sqlite() {
+  return (engine ??= initializeSQLite().catch((e) => {
+    engine = undefined;
+    throw e;
+  }));
+}
+window.addEventListener(
+  "load",
+  () => {
+    void sqlite().catch(() => {});
+  },
+  { once: true },
+);
+
 export function SQLView({
   model,
   order,
@@ -138,6 +172,7 @@ export function SQLView({
   order: string;
   atomic: boolean;
 }) {
+  const [attempt, retry] = useState(0);
   const [mode, setMode] = useState(atomic);
   const [log, setLog] = useState<ReturnType<typeof runSQL>>([]);
   const [error, setError] = useState("");
@@ -145,8 +180,7 @@ export function SQLView({
     let active = true;
     setLog([]);
     setError("");
-    import("sql.js")
-      .then((lib) => lib.default({ locateFile: () => wasm }))
+    sqlite()
       .then((SQL) => {
         if (!active) return;
         const db = new SQL.Database();
@@ -175,7 +209,7 @@ export function SQLView({
     return () => {
       active = false;
     };
-  }, [mode, order, model]);
+  }, [mode, order, model, attempt]);
   return (
     <>
       <p>
@@ -200,7 +234,12 @@ export function SQLView({
           : "The parameter is the earlier read minus the requested quantity. Another request may have already changed this row."}
       </p>
       {error ? (
-        <p role="alert">SQLite verification failed. {error}</p>
+        <p role="alert">
+          SQLite verification failed. {error}{" "}
+          <button className="textbtn" onClick={() => retry(attempt + 1)}>
+            Retry
+          </button>
+        </p>
       ) : !log.length ? (
         <p>Starting SQLite…</p>
       ) : (
@@ -253,8 +292,11 @@ export function DownloadTest({
           ? "Expect one failure in the original implementation. The guarded write and serial control should pass."
           : "All three tests should pass for this ordering. Select a failing ordering in the original model to capture the bug."}
       </p>
-      <p>Run just the fixed regression in CI.</p>
-      <pre>python3 raceglass_test.py Regression.test_selected_guarded</pre>
+      <p>
+        Check every ordering of the guarded write in CI. Four requests can take
+        several minutes.
+      </p>
+      <pre>python3 raceglass_test.py --sweep guarded</pre>
       <details>
         <summary>Preview Python</summary>
         <pre>{code}</pre>
@@ -345,7 +387,6 @@ export function Guide() {
   );
 }
 
-import { isolate } from "./model.ts";
 export function Critical({
   model,
   order,

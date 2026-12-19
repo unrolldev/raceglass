@@ -1,0 +1,128 @@
+[
+  {
+    "scenario": "Double booking",
+    "model": {
+      "stock": 1,
+      "wants": [
+        1,
+        1
+      ],
+      "scenario": 0
+    },
+    "order": "ABABAB",
+    "criticalPair": {
+      "before": "AABABB",
+      "after": "AAABBB",
+      "index": 2,
+      "swaps": 3
+    },
+    "runs": [
+      {
+        "strategy": "original",
+        "modelStates": 22,
+        "all": 20,
+        "failed": 18,
+        "passed": 2,
+        "sqliteOutput": [
+          "First failure AABABB (0, 2, [True, True]) 2 != 1 : lost update or oversell",
+          "original 20 schedules, 18 failed"
+        ]
+      },
+      {
+        "strategy": "guarded",
+        "modelStates": 21,
+        "all": 20,
+        "failed": 0,
+        "passed": 20,
+        "sqliteOutput": [
+          "guarded 20 schedules, 0 failed"
+        ]
+      }
+    ]
+  },
+  {
+    "scenario": "Flash sale",
+    "model": {
+      "stock": 5,
+      "wants": [
+        2,
+        3,
+        1
+      ],
+      "scenario": 1
+    },
+    "order": "ABCABCABC",
+    "criticalPair": {
+      "before": "AAABBCBCC",
+      "after": "AAABBBCCC",
+      "index": 5,
+      "swaps": 9
+    },
+    "runs": [
+      {
+        "strategy": "original",
+        "modelStates": 179,
+        "all": 1680,
+        "failed": 1674,
+        "passed": 6,
+        "sqliteOutput": [
+          "First failure AAABBCBCC (2, 6, [True, True, True]) 8 != 5 : lost update or oversell",
+          "original 1680 schedules, 1674 failed"
+        ]
+      },
+      {
+        "strategy": "guarded",
+        "modelStates": 132,
+        "all": 1680,
+        "failed": 0,
+        "passed": 1680,
+        "sqliteOutput": [
+          "guarded 1680 schedules, 0 failed"
+        ]
+      }
+    ]
+  },
+  {
+    "scenario": "API quota",
+    "model": {
+      "stock": 10,
+      "wants": [
+        2,
+        3,
+        1,
+        4
+      ],
+      "scenario": 2
+    },
+    "order": "ABCDABCDABCD",
+    "criticalPair": {
+      "before": "AAABBBCCDCDD",
+      "after": "AAABBBCCCDDD",
+      "index": 8,
+      "swaps": 18
+    },
+    "runs": [
+      {
+        "strategy": "original",
+        "modelStates": 1959,
+        "all": 369600,
+        "failed": 369576,
+        "passed": 24,
+        "sqliteOutput": [
+          "First failure AAABBBCCDCDD (1, 10, [True, True, True, True]) 11 != 10 : lost update or oversell",
+          "original 369600 schedules, 369576 failed"
+        ]
+      },
+      {
+        "strategy": "guarded",
+        "modelStates": 1084,
+        "all": 369600,
+        "failed": 0,
+        "passed": 369600,
+        "sqliteOutput": [
+          "guarded 369600 schedules, 0 failed"
+        ]
+      }
+    ]
+  }
+]

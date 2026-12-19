@@ -163,7 +163,13 @@ function App() {
       window.removeEventListener("hashchange", hash);
     };
   });
-  const status = bad ? "Race detected" : done ? "Schedule passed" : "Replaying";
+  const status = bad
+    ? "Race detected"
+    : done
+      ? "Schedule passed"
+      : playing
+        ? "Replaying"
+        : "Paused";
   const title = bad
     ? seat
       ? "One seat, two bookings"
@@ -181,7 +187,7 @@ function App() {
       : `${current.confirmed} units confirmed and ${current.left} left from ${model.stock} initial units. A stale write overwrote another request’s change.`
     : done
       ? atomic
-        ? `The guarded update passed all ${num(search.totals.all)} schedules. ${num(original)} failed with the original write.`
+        ? `${current.confirmed} confirmed · ${current.left} left. The fix passed all ${num(search.totals.all)} schedules. ${num(original)} failed with the original write.`
         : `${current.confirmed} confirmed and ${current.left} left. ${original ? num(original) + " other schedules fail." : "All schedules pass with these quantities."}`
       : `${current.left} of ${model.stock} left · ${current.confirmed} confirmed. ${step ? ["A request read the current balance.", "The request checked its local snapshot.", "The request finished its write step."][states[step - 1].pc["ABCD".indexOf(order[step - 1])]] : "Ready for the first read."}`;
   return (
