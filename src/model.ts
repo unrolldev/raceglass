@@ -202,3 +202,31 @@ export function explore(m: Model, atomic: boolean) {
   }
   return { totals, nth, rank, states: cache.size };
 }
+
+// Move each caller's next event left until the serial control is reached.
+// These are adjacent swaps of different callers only. The first transition
+// from fail to pass isolates one ordering decision that changes the verdict.
+export function isolate(m: Model, order: string) {
+  function failed(o: string) {
+    return violates(m, replay(m, o, false).at(-1)!);
+  }
+  if (!failed(order)) throw Error("Select a failing schedule first");
+  const serial = [...order].sort().join("");
+  let before = order;
+  let swaps = 0;
+  for (let k = 0; k < serial.length; k++) {
+    let j = before.indexOf(serial[k], k);
+    while (j > k) {
+      const after =
+        before.slice(0, j - 1) +
+        before[j] +
+        before[j - 1] +
+        before.slice(j + 1);
+      swaps++;
+      if (!failed(after)) return { before, after, index: j - 1, swaps };
+      before = after;
+      j--;
+    }
+  }
+  throw Error("Serial control failed");
+}

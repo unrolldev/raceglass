@@ -176,3 +176,26 @@ test("standalone Python regression goes red for stale write, green for guarded a
     stdio: "pipe",
   });
 });
+
+import { isolate } from "../src/model.ts";
+test("critical pair differs by a single legal adjacent swap", () => {
+  for (const m of [preset(0), preset(1), preset(2)]) {
+    const search = explore(m, false);
+    for (
+      let n = 0;
+      n < search.totals.failed;
+      n += Math.max(1, Math.floor(search.totals.failed / 250))
+    ) {
+      const { before, after, index } = isolate(m, search.nth(n, "failed"));
+      assert.ok(search.rank(before, "failed") >= 0);
+      assert.ok(search.rank(after, "passed") >= 0);
+      assert.equal(
+        [...before]
+          .with(index, before[index + 1])
+          .with(index + 1, before[index])
+          .join(""),
+        after,
+      );
+    }
+  }
+});
