@@ -7,3 +7,4 @@ playwright-report/
 .env*
 *.zip
 __pycache__/
+raceglass-demo.mp4

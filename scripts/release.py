@@ -10,8 +10,14 @@ with ZipFile("raceglass-1.0.0.zip", "w", ZIP_DEFLATED) as archive:
     for source in sorted(assets.rglob("*")):
         if source.is_file() and not source.name.startswith("."):
             archive.write(source, "raceglass/site/" + str(source.relative_to(assets)))
-    for source in ["README.md", "docs/evidence.md", "docs/verification.json"]:
+    for source in ["README.md", "AGENTS.md", ".github/workflows/verify.yml",
+                   "package.json", "package-lock.json", "tsconfig.json", "index.html",
+                   "vite.config.ts", "playwright.config.ts", "public/mark.svg"]:
         archive.write(source, "raceglass/" + source)
+    for folder in ["docs", "src", "tests", "scripts"]:
+        for source in sorted(Path(folder).iterdir()):
+            if source.is_file() and source.suffix in {".md", ".ts", ".tsx", ".css", ".py", ".mjs", ".json", ".png"}:
+                archive.write(source, "raceglass/" + str(source))
     archive.writestr("raceglass/START.txt", """Raceglass 1.0.0
 
 From this extracted folder, run
